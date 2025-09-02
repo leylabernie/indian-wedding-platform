@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, Heart, ShoppingBag, Menu, X, Phone, Mail } from 'lucide-react';
+import { Search, Heart, ShoppingBag, Phone, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,35 +11,45 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from '@/components/ui/navigation-menu';
+import { useMobileMenu } from '@/hooks/useMobileMenu';
+
+const MobileMenu = React.lazy(() => import('./MobileMenu'));
 
 const Header = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { open, toggle, setOpen } = useMobileMenu();
   const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
+  const [scrolled, setScrolled] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
-  const vendorCategories = [
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const vendorCategories = useMemo(() => ([
     { name: 'Photographers', href: '/vendors?category=photographers' },
     { name: 'Venues', href: '/vendors?category=venues' },
     { name: 'Makeup Artists', href: '/vendors?category=makeup-artists' },
     { name: 'Decorators', href: '/vendors?category=decorators' },
     { name: 'Caterers', href: '/vendors?category=caterers' },
     { name: 'Florists', href: '/vendors?category=florists' },
-  ];
+  ]), []);
 
-  const productCategories = [
+  const productCategories = useMemo(() => ([
     { name: 'Bridal Wear', href: '/products?category=bridal-wear' },
     { name: 'Groom Wear', href: '/products?category=groom-wear' },
     { name: 'Jewelry', href: '/products?category=jewelry' },
     { name: 'Accessories', href: '/products?category=accessories' },
     { name: 'Home Decor', href: '/products?category=home-decor' },
     { name: 'Gifts', href: '/products?category=gifts' },
-  ];
+  ]), []);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-sage-100">
-      {/* Top Bar */}
       <div className="bg-gradient-to-r from-sage-600 to-dusty-rose-500 text-white py-2">
         <div className="container mx-auto px-4 flex justify-between items-center text-sm">
           <div className="flex items-center space-x-4">
@@ -58,23 +68,18 @@ const Header = () => {
         </div>
       </div>
 
-      {/* Main Header */}
-      <div className="container mx-auto px-4 py-4">
+      <div className={"container mx-auto px-4 transition-[padding] duration-300 " + (scrolled ? 'py-2' : 'py-4')}>
         <div className="flex items-center justify-between">
-          {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
             <div className="w-10 h-10 bg-gradient-to-br from-sage-500 to-dusty-rose-500 rounded-full flex items-center justify-center">
               <Heart className="h-6 w-6 text-white fill-current" />
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-gradient-to-r from-sage-600 to-dusty-rose-500 bg-clip-text text-transparent">
-                Wedding Dreams
-              </h1>
+              <h1 className="text-xl font-bold bg-gradient-to-r from-sage-600 to-dusty-rose-500 bg-clip-text text-transparent">Wedding Dreams</h1>
               <p className="text-xs text-gray-500">Your Perfect Wedding Awaits</p>
             </div>
           </Link>
 
-          {/* Search Bar */}
           <div className="hidden md:flex flex-1 max-w-md mx-8">
             <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -88,7 +93,6 @@ const Header = () => {
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex items-center space-x-4">
             <Button variant="ghost" size="sm" className="hidden md:flex items-center space-x-1 text-gray-700 hover:text-sage-600">
               <Heart className="h-4 w-4" />
@@ -98,28 +102,28 @@ const Header = () => {
               <ShoppingBag className="h-4 w-4" />
               <span>Cart</span>
             </Button>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="md:hidden"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            <button
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
+              aria-controls="mobile-menu-panel"
+              onClick={toggle}
+              className="relative md:hidden w-11 h-11 min-w-11 min-h-11 rounded-md flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-400"
             >
-              {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
+              <span className={"hamburger-line absolute block h-0.5 w-6 bg-gray-900 transition-all " + (open ? 'rotate-45 top-1/2 -translate-y-1/2' : 'top-[35%]')}></span>
+              <span className={"hamburger-line absolute block h-0.5 w-6 bg-gray-900 transition-all " + (open ? 'opacity-0 left-1/2 -translate-x-1/2' : 'top-1/2 -translate-y-1/2')}></span>
+              <span className={"hamburger-line absolute block h-0.5 w-6 bg-gray-900 transition-all " + (open ? '-rotate-45 top-1/2 -translate-y-1/2' : 'top-[65%]')}></span>
+            </button>
           </div>
         </div>
 
-        {/* Navigation */}
         <nav className="hidden md:flex items-center justify-center mt-4 space-x-8">
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <Link 
-                  to="/" 
+                <Link
+                  to="/"
                   className={`px-4 py-2 rounded-md transition-colors ${
-                    isActive('/') 
-                      ? 'bg-sage-100 text-sage-700' 
-                      : 'text-gray-700 hover:text-sage-600 hover:bg-sage-50'
+                    isActive('/') ? 'bg-sage-100 text-sage-700' : 'text-gray-700 hover:text-sage-600 hover:bg-sage-50'
                   }`}
                 >
                   Home
@@ -127,11 +131,9 @@ const Header = () => {
               </NavigationMenuItem>
 
               <NavigationMenuItem>
-                <NavigationMenuTrigger 
+                <NavigationMenuTrigger
                   className={`px-4 py-2 ${
-                    location.pathname.startsWith('/vendors') 
-                      ? 'bg-sage-100 text-sage-700' 
-                      : 'text-gray-700'
+                    location.pathname.startsWith('/vendors') ? 'bg-sage-100 text-sage-700' : 'text-gray-700'
                   }`}
                 >
                   Vendors
@@ -144,12 +146,8 @@ const Header = () => {
                           to="/vendors"
                           className="flex h-full w-full select-none flex-col justify-end rounded-md bg-gradient-to-b from-sage-500 to-dusty-rose-500 p-6 no-underline outline-none focus:shadow-md"
                         >
-                          <div className="mb-2 mt-4 text-lg font-medium text-white">
-                            All Vendors
-                          </div>
-                          <p className="text-sm leading-tight text-sage-100">
-                            Discover trusted wedding vendors in your city
-                          </p>
+                          <div className="mb-2 mt-4 text-lg font-medium text-white">All Vendors</div>
+                          <p className="text-sm leading-tight text-sage-100">Discover trusted wedding vendors in your city</p>
                         </Link>
                       </NavigationMenuLink>
                     </div>
@@ -170,11 +168,9 @@ const Header = () => {
               </NavigationMenuItem>
 
               <NavigationMenuItem>
-                <NavigationMenuTrigger 
+                <NavigationMenuTrigger
                   className={`px-4 py-2 ${
-                    location.pathname.startsWith('/products') 
-                      ? 'bg-sage-100 text-sage-700' 
-                      : 'text-gray-700'
+                    location.pathname.startsWith('/products') ? 'bg-sage-100 text-sage-700' : 'text-gray-700'
                   }`}
                 >
                   Shopping
@@ -187,12 +183,8 @@ const Header = () => {
                           to="/products"
                           className="flex h-full w-full select-none flex-col justify-end rounded-md bg-gradient-to-b from-dusty-rose-500 to-sage-500 p-6 no-underline outline-none focus:shadow-md"
                         >
-                          <div className="mb-2 mt-4 text-lg font-medium text-white">
-                            All Products
-                          </div>
-                          <p className="text-sm leading-tight text-dusty-rose-100">
-                            Shop the finest wedding collection
-                          </p>
+                          <div className="mb-2 mt-4 text-lg font-medium text-white">All Products</div>
+                          <p className="text-sm leading-tight text-dusty-rose-100">Shop the finest wedding collection</p>
                         </Link>
                       </NavigationMenuLink>
                     </div>
@@ -213,12 +205,10 @@ const Header = () => {
               </NavigationMenuItem>
 
               <NavigationMenuItem>
-                <Link 
-                  to="/planning" 
+                <Link
+                  to="/planning"
                   className={`px-4 py-2 rounded-md transition-colors ${
-                    isActive('/planning') 
-                      ? 'bg-sage-100 text-sage-700' 
-                      : 'text-gray-700 hover:text-sage-600 hover:bg-sage-50'
+                    isActive('/planning') ? 'bg-sage-100 text-sage-700' : 'text-gray-700 hover:text-sage-600 hover:bg-sage-50'
                   }`}
                 >
                   Planning
@@ -226,12 +216,10 @@ const Header = () => {
               </NavigationMenuItem>
 
               <NavigationMenuItem>
-                <Link 
-                  to="/inspiration" 
+                <Link
+                  to="/inspiration"
                   className={`px-4 py-2 rounded-md transition-colors ${
-                    isActive('/inspiration') 
-                      ? 'bg-sage-100 text-sage-700' 
-                      : 'text-gray-700 hover:text-sage-600 hover:bg-sage-50'
+                    isActive('/inspiration') ? 'bg-sage-100 text-sage-700' : 'text-gray-700 hover:text-sage-600 hover:bg-sage-50'
                   }`}
                 >
                   Inspiration
@@ -241,48 +229,9 @@ const Header = () => {
           </NavigationMenu>
         </nav>
 
-        {/* Mobile Menu */}
-        {isMenuOpen && (
-          <div className="md:hidden mt-4 pb-4 border-t border-sage-100">
-            <div className="flex flex-col space-y-2 mt-4">
-              <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  type="text"
-                  placeholder="Search..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 pr-4 py-2 w-full"
-                />
-              </div>
-              <Link to="/" className="px-4 py-2 text-gray-700 hover:bg-sage-50 rounded-md">
-                Home
-              </Link>
-              <Link to="/vendors" className="px-4 py-2 text-gray-700 hover:bg-sage-50 rounded-md">
-                Vendors
-              </Link>
-              <Link to="/products" className="px-4 py-2 text-gray-700 hover:bg-sage-50 rounded-md">
-                Shopping
-              </Link>
-              <Link to="/planning" className="px-4 py-2 text-gray-700 hover:bg-sage-50 rounded-md">
-                Planning
-              </Link>
-              <Link to="/inspiration" className="px-4 py-2 text-gray-700 hover:bg-sage-50 rounded-md">
-                Inspiration
-              </Link>
-              <div className="flex space-x-4 px-4 pt-2">
-                <Button variant="ghost" size="sm" className="flex items-center space-x-1">
-                  <Heart className="h-4 w-4" />
-                  <span>Wishlist</span>
-                </Button>
-                <Button variant="ghost" size="sm" className="flex items-center space-x-1">
-                  <ShoppingBag className="h-4 w-4" />
-                  <span>Cart</span>
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        <Suspense fallback={null}>
+          <MobileMenu open={open} onOpenChange={setOpen} />
+        </Suspense>
       </div>
     </header>
   );
